@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280, initial-scale=1.0">
+  <title>비대면 심리·감정 분석 시스템</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js (로컬 vendor, CDN 의존성 없음) -->
+  <script src="vendor/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== 전역 헤더 (60px) ===== -->
+  <header class="global-header">
+    <div class="brand">
+      <span class="brand-mark">●</span>
+      <h1 class="brand-title">COMPAS</h1>
+    </div>
+    <div class="header-status">
+      <span class="status-pill" id="connectionStatus">
+        <span class="status-dot"></span>
+        <span class="status-label">대기 중</span>
+      </span>
+      <span class="header-meta">Face-LLaVA × LSTM</span>
+    </div>
+  </header>
+
+  <!-- ===== 메인 그리드 ===== -->
+  <main class="main-grid">
+
+    <!-- 좌측 영역 (60%) -->
+    <section class="left-column">
+
+      <!-- [영역 A] 비디오 패널 -->
+      <div class="panel video-panel">
+        <div class="panel-header">
+          <span class="panel-label">A</span>
+          <h2 class="panel-title">실시간 영상 입력</h2>
+          <div class="panel-controls">
+            <div class="input-toggle">
+              <button class="toggle-btn active" id="btnWebcam" type="button">웹캠</button>
+              <button class="toggle-btn" id="btnUpload" type="button">MP4 업로드</button>
+              <input type="file" id="fileInput" accept="video/mp4" hidden>
+            </div>
+            <label class="overlay-switch">
+              <input type="checkbox" id="overlayToggle" checked>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span class="switch-label">랜드마크 오버레이</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="video-stage" id="videoStage">
+          <video id="videoPlayer" playsinline></video>
+          <canvas id="overlayCanvas"></canvas>
+          <div class="video-placeholder" id="videoPlaceholder">
+            <div class="placeholder-icon">▶</div>
+            <p>웹캠을 켜거나 MP4 영상을 업로드하세요</p>
+            <p class="placeholder-sub">.mp4 파일, 최대 100MB</p>
+          </div>
+          <div class="flash-overlay" id="flashOverlay"></div>
+        </div>
+
+        <div class="video-controls">
+          <div class="playback-controls">
+            <button class="ctrl-btn" id="btnPlay" type="button" aria-label="재생">▶</button>
+            <button class="ctrl-btn" id="btnPause" type="button" aria-label="일시정지">❚❚</button>
+            <button class="ctrl-btn" id="btnStop" type="button" aria-label="정지">■</button>
+            <div class="progress-bar">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <span class="progress-time" id="progressTime">00:00 / 00:00</span>
+            </div>
+          </div>
+          <button class="capture-btn" id="btnCapture" type="button">
+            <span class="capture-icon">📸</span>
+            <span>현재 프레임 심층 분석</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- [영역 B] LSTM 차트 -->
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <span class="panel-label">B</span>
+          <h2 class="panel-title">LSTM 실시간 감정 추이</h2>
+          <div class="chart-legend" id="chartLegend"></div>
+        </div>
+        <div class="chart-stage">
+          <canvas id="emotionChart"></canvas>
+          <div class="trigger-toast" id="triggerToast">
+            <span class="toast-marker">▎</span>
+            <span class="toast-text">VLM 자동 분석 트리거됨</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 우측 영역 (40%) -->
+    <aside class="right-column">
+      <div class="panel report-panel">
+        <div class="panel-header">
+          <span class="panel-label">C</span>
+          <h2 class="panel-title">Face-LLaVA 심층 진단</h2>
+          <span class="panel-meta" id="reportMeta">분석 대기</span>
+        </div>
+
+        <!-- 썸네일 -->
+        <div class="thumbnail-block">
+          <div class="thumbnail-frame" id="thumbnailFrame">
+            <img id="thumbnailImg" alt="" hidden>
+            <div class="thumbnail-empty" id="thumbnailEmpty">
+              <span>캡처된 이미지 없음</span>
+            </div>
+          </div>
+          <div class="thumbnail-caption">현재 분석 중인 이미지</div>
+        </div>
+
+        <!-- 트리거 데이터 -->
+        <div class="trigger-data" id="triggerData">
+          <span class="trigger-data-label">트리거 데이터</span>
+          <span class="trigger-data-value" id="triggerDataValue">—</span>
+        </div>
+
+        <!-- 리포트 콘솔 -->
+        <div class="report-console" id="reportConsole">
+          <div class="console-empty">분석 결과가 여기에 출력됩니다.</div>
+        </div>
+
+        <!-- 챗 입력 -->
+        <form class="chat-form" id="chatForm">
+          <input
+            type="text"
+            class="chat-input"
+            id="chatInput"
+            placeholder="추가 질문을 입력하세요"
+            autocomplete="off"
+          >
+          <button class="chat-send" id="chatSend" type="submit">
+            <span class="send-label">전송</span>
+            <span class="send-spinner" hidden></span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+  </main>
+
+  <!--
+    실제(production) 모드: 파이썬 백엔드 연동.
+    시연/테스트는 별도 진입점 test/index.html 참조.
+  -->
+  <script src="real-backend.js" type="module"></script>
+  <script src="main.js" type="module"></script>
+</body>
+</html>

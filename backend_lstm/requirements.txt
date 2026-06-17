@@ -1,0 +1,11 @@
+tensorflow==2.21.0
+mediapipe==0.10.11
+opencv-python
+numpy
+fastapi
+uvicorn
+websockets
+scikit-learn
+pandas
+matplotlib
+seaborn

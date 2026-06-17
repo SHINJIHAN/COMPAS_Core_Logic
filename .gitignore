@@ -1,0 +1,11 @@
+# 모델 가중치 파일 무시
+*.safetensors
+*.bin
+*.h5
+*.keras
+*.pt
+
+# 캐시 및 컴파일 파일 무시
+__pycache__/
+*.pyc
+cache_dir/
